@@ -1,0 +1,67 @@
+.calendar-container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 1rem;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  h1 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: #333;
+  }
+
+  full-calendar {
+    margin-top: 1rem;
+  }
+}
+
+.modal-content {
+  border-radius: 10px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: space-between;
+}
+
+.upcoming-appointments {
+  max-width: 300px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 1rem;
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    color: #333;
+  }
+
+  .list-group-item {
+    margin-bottom: 0.5rem;
+    border: none;
+    border-radius: 5px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s ease-in-out;
+
+    &:hover {
+      transform: scale(1.02);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+}
+
+.videollamada {
+  background-color: #d1ecf1; /* Azul claro */
+  border-color: #bee5eb;
+  color: #0c5460;
+}
+
+.presencial {
+  background-color: #d4edda; /* Verde claro */
+  border-color: #c3e6cb;
+  color: #155724;
+}

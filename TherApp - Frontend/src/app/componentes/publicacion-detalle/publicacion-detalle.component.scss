@@ -1,0 +1,10 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh; /* Asegura que el contenedor ocupe toda la altura de la ventana */
+}
+
+.container {
+  flex: 1; /* Permite que el contenedor principal crezca y empuje el footer hacia abajo */
+  margin-top: 2rem;
+}

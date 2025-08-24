@@ -1,0 +1,167 @@
+<header class="sticky-top">
+  <nav class="navbar navbar-expand-lg bg-body-tertiary">
+    <div class="container-fluid">
+      <a class="imagen" (click)="redirectHome()">
+        <img class="logo-img" src="assets/LogoLetras.jpeg" alt="Logo">
+      </a>
+      <div class="d-flex flex-row-reverse d-none d-sm-block">
+        <ul class="navbar-nav">
+          
+          <li *ngIf="logged" class="nav-item">
+            <a class="nav-link active" aria-current="page" routerLink="/home">Inicio</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" aria-current="page" routerLink="/terapeutas">Terapeutas</a>
+          </li>
+         
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/cursos">Vídeos</a>
+          </li>
+          <li *ngIf="logged" class="nav-item">
+            <a class="nav-link" routerLink="/perfil/{{ usuario }}">Perfil</a>
+          </li>
+<li *ngIf="logged && esTerapeuta" class="nav-item">
+            <a class="nav-link" routerLink="/menu-terapeuta">
+              <i class="bi bi-clipboard"></i> Menú Terapeuta
+            </a>
+          </li>
+          <li *ngIf="!logged" class="nav-item">
+            <a class="btn btn-primary" routerLink="/login">Iniciar sesión</a>
+          </li>
+          <li *ngIf="!logged" class="nav-item">
+            <a class="btn btn-secondary" routerLink="/registro">Registrarse</a>
+          </li>
+
+          <li *ngIf="logged" class="nav-item">
+            <a class="bi bi-chat-dots" routerLink="/chat"></a>
+          </li>
+
+          <!-- NOTIFICACIONES -->
+
+          <li class="nav-item dropdown position-relative">
+            <a
+              class="nav-link dropdown-toggle"
+              href="#"
+              id="notificacionesDropdown"
+              role="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+            >
+              <i class="bi bi-bell"></i>
+              <!-- Contador de notificaciones -->
+              <span
+                *ngIf="notificacionCount > 0"
+                class="badge bg-danger position-absolute top-0 start-100 translate-middle"
+              >
+                {{ notificacionCount }}
+              </span>
+            </a>
+            <!-- Dropdown de notificaciones -->
+            <ul class="dropdown-menu" aria-labelledby="notificacionesDropdown">
+              <div class="dropdown-content">
+                <!-- Mostrar mensaje si no hay notificaciones -->
+                <li *ngIf="notificaciones.length === 0">
+                  <span class="dropdown-item-text">No tienes notificaciones</span>
+                </li>
+
+                <!-- Mostrar notificaciones -->
+                <li
+                  *ngFor="let notificacion of notificaciones"
+                  [ngClass]="{ 'bg-light': !notificacion.vista, 'bg-seen': notificacion.vista }"
+                  class="dropdown-item d-flex align-items-center"
+                >
+                  <a
+                    [routerLink]="['/publicacion', notificacion.publicacionId]"
+                    class="d-flex align-items-center text-decoration-none w-100"
+                  >
+                    <div class="notificacion-text">
+                      <!-- Mostrar el mensaje principal -->
+                      <p>
+                        <a
+                          class="link-username"
+                          [routerLink]="['/perfil', notificacion.usuarioLikeUsername]"
+                        >
+                          {{ '@' + notificacion.usuarioLikeUsername }}
+                        </a>
+                        {{ notificacion.mensaje }}
+                      </p>
+
+                      <!-- Mostrar el contenido del comentario si aplica -->
+                      <p *ngIf="notificacion.comentarioContenido" class="text-muted">
+                        "{{ notificacion.comentarioContenido }}"
+                      </p>
+
+                      <!-- Mostrar la fecha -->
+                      <small>{{ notificacion.fecha | date: 'short' }}</small>
+
+                    </div>
+                    <div *ngIf="notificacion.preview" class="notificacion-preview ms-3">
+                      <!-- Mostrar imagen si es una imagen -->
+                      <img
+                        *ngIf="notificacion.preview.endsWith('.jpg') || notificacion.preview.endsWith('.png')"
+                        [src]="notificacion.preview"
+                        alt="Previsualización"
+                        class="preview-image"
+                      />
+
+                      <!-- Mostrar fotograma del video si es un video -->
+                      <img
+                        *ngIf="notificacion.preview.endsWith('.mp4') || notificacion.preview.endsWith('.mov')"
+                        [src]="getVideoThumbnail(notificacion.preview)"
+                        alt="Previsualización de video"
+                        class="preview-image"
+                      />
+
+                      <!-- Mostrar texto si no hay contenido multimedia -->
+                      <p *ngIf="!notificacion.preview" class="text-preview">
+                        {{ notificacion.mensaje }}
+                      </p>
+                    </div>
+                  </a>
+                  <button
+                    *ngIf="notificacion.esSeguimiento"
+                    class="btn btn-sm"
+                    [ngClass]="{ 'btn-primary': !notificacion.siguiendo, 'btn-secondary': notificacion.siguiendo }"
+                    (click)="toggleSeguir(notificacion, $event)"
+                  >
+                    {{ notificacion.siguiendo ? 'Dejar de seguir' : 'Seguir' }}
+                  </button>
+                </li>
+              </div>
+              <div class="dropdown-footer" *ngIf="tieneNotificacionesNoVistas">
+                <!-- Botón para marcar todas como vistas -->
+                <button class="btn btn-success w-100" (click)="marcarTodasComoVistas($event)">
+                  <i class="bi bi-check2-all"></i> Marcar todas como vistas
+                </button>
+              </div>
+            </ul>
+            
+          </li>
+
+          <li *ngIf="logged" class="nav-item">
+            <button class="btn btn-danger" (click)="cerrarSesion()">Cerrar sesión</button>
+          </li>
+          <li *ngIf="esAdmin" class="nav-item">
+            <a class="nav-link" routerLink="/zonaadmin">
+              <i class="bi bi-gear-fill"></i> Admin
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="search-container">
+        <input type="text" placeholder="Buscar usuarios..." (input)="onSearch($event)">
+        <button (click)="buscarUsuarios()">
+          <i class="bi bi-search"></i>
+        </button>
+        <div *ngIf="resultadosBusqueda.length > 0" class="search-results">
+          <ul>
+            <li *ngFor="let usuario of resultadosBusqueda" (click)="verPerfil(usuario.username)">
+              <img [src]="usuario.fotoPerfil !== null ? apiUrl+'/multimedia/files/' + usuario.fotoPerfil : 'assets/default.png'" alt="Foto de perfil" class="foto-perfil">
+              <span>{{ usuario.username }} - {{ usuario.nombre }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>

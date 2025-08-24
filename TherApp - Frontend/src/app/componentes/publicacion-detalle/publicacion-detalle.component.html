@@ -1,0 +1,12 @@
+<app-header></app-header>
+
+<div class="container mt-4">
+  <div *ngIf="publicacion; else cargando">
+    <app-publicacion [publicacion]="publicacion"></app-publicacion>
+  </div>
+  <ng-template #cargando>
+    <p>Cargando publicación...</p>
+  </ng-template>
+</div>
+
+<app-footer></app-footer>

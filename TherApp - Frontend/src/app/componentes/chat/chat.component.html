@@ -1,0 +1,181 @@
+<div class="chat-container">
+  <div *ngIf="receptorId > 0 || receptorId === -1; else sinConversacion">
+    <div class="header-chat">
+      <div>
+        <img
+        [src]="fotoReceptor !== null ? apiUrl+'/multimedia/files/' + fotoReceptor : 'assets/default.png'"
+        alt="foto-usuario"
+        />
+        <p class="chat-name">{{ nombreReceptor }}</p>
+      </div>
+      <button 
+        *ngIf="receptorId !== iaId" 
+        class="videocall-btn" 
+        (click)="iniciarVideollamada()">
+        <i class="bi bi-camera-video"></i>
+      </button>
+      <button (click)="cerrarChat()" class="cerrar-chat">X</button>
+      
+    </div>
+    <div class="mensajes" #mensajesContainer>
+      <div
+        *ngFor="let mensaje of mensajes; let i = index"
+        #mensajeRef
+        class="mensaje"
+        [ngClass]="{
+          emisor: mensaje.emisor?.id === usuarioId,
+          receptor: mensaje.receptor?.id === usuarioId
+        }"
+      >
+        <!-- Mensaje normal -->
+        <ng-container *ngIf="!mensaje.tipo || mensaje.tipo !== 'videollamada'">
+          <ng-container *ngIf="mensaje.typing; else mensajeNormal">
+            <span class="mensaje-pensando puntos-animados">
+              <span>.</span><span>.</span><span>.</span>
+            </span>
+          </ng-container>
+          <ng-template #mensajeNormal>
+            {{ mensaje.contenido }}
+            <!-- ✅ Mostrar imagen si el mensaje tiene un archivo adjunto y es una imagen -->
+            <div *ngIf="mensaje.archivoUrl">
+              <img
+                *ngIf="
+                  mensaje.archivoUrl.endsWith('.jpg') ||
+                  mensaje.archivoUrl.endsWith('.png') ||
+                  mensaje.archivoUrl.endsWith('.webp') ||
+                  mensaje.archivoUrl.endsWith('.jpeg')
+                "
+                [src]="
+                  apiUrl+'/multimedia/files/' + mensaje.archivoUrl
+                "
+                width="200"
+                alt="Imagen adjunta"
+              />
+
+              <!-- ✅ Mostrar video si el mensaje tiene un archivo adjunto y es un video -->
+              <video
+                *ngIf="
+                  mensaje.archivoUrl.endsWith('.mp4') ||
+                  mensaje.archivoUrl.endsWith('.mov')
+                "
+                controls
+                width="200"
+              >
+                <source
+                  [src]="
+                    apiUrl+'/multimedia/files/' +
+                    mensaje.archivoUrl
+                  "
+                  type="video/mp4"
+                />
+              </video>
+
+              <!-- ✅ Agregar botón de descarga -->
+              <a
+                [href]="
+                  apiUrl+'/multimedia/files/' + mensaje.archivoUrl
+                "
+                download
+                target="_blank"
+                rel="noopener noreferrer"
+                class="download-button"
+              >
+                Descargar
+              </a>
+            </div>
+            <div *ngIf="mensaje.emisor?.id === usuarioId" class="mensaje-status">
+              <i *ngIf="!mensaje.visto" class="bi bi-check2-all"></i>
+              <i *ngIf="mensaje.visto" class="bi bi-check2-all visto"></i>
+            </div>
+          </ng-template>
+          <!-- ...resto del código... -->
+        </ng-container>
+
+        <!-- Mensaje especial de videollamada -->
+        <ng-container *ngIf="mensaje.tipo === 'videollamada'">
+          <div class="videollamada-aviso" [ngClass]="{ 'emisor': mensaje.soyEmisor, 'receptor': !mensaje.soyEmisor }">
+            <ng-container *ngIf="mensaje.estado === 'pendiente'">
+              <ng-container *ngIf="mensaje.soyEmisor">
+                <span>📹 Esperando a que <b>{{ nombreReceptor }}</b> responda la videollamada...</span>
+                <button class="btn btn-danger" (click)="finalizarVideollamada()">Colgar</button>
+              </ng-container>
+              <ng-container *ngIf="!mensaje.soyEmisor">
+                <span>📹 <b>{{ mensaje.nombreEmisor }}</b> te está llamando por videollamada</span>
+                <button class="btn btn-success" (click)="aceptarVideollamada()">Contestar</button>
+                <button class="btn btn-danger" (click)="rechazarVideollamada()">Colgar</button>
+              </ng-container>
+            </ng-container>
+            <ng-container *ngIf="mensaje.estado === 'finalizada'">
+              <ng-container *ngIf="mensaje.finalizadaPor === 'yo'">
+                <span>Has finalizado la llamada.</span>
+              </ng-container>
+              <ng-container *ngIf="mensaje.finalizadaPor === 'otro'">
+                <span>{{nombreReceptor}} ha finalizado la llamada.</span>
+              </ng-container>
+            </ng-container>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ✅ Sección de entrada de mensajes -->
+    <div class="input-section">
+      <textarea
+        [(ngModel)]="nuevoMensaje"
+        placeholder="Escribe un mensaje..."
+        (keydown.enter)="enviarMensaje(); $event.preventDefault()"
+      ></textarea>
+
+      <ng-container *ngIf="receptorId !== iaId">
+        <input
+          type="file"
+          id="file-upload"
+          class="file-input"
+          (change)="seleccionarArchivo($event)"
+        />
+        <label for="file-upload" class="file-label">Seleccionar archivo</label>
+      </ng-container>
+      <button (click)="enviarMensaje()">Enviar</button>
+    </div>
+  </div>
+  <ng-template #sinConversacion>
+    <div class="inicio-chat">
+      <img src="assets/Icono.jpeg" alt="LogoTherApp">
+      <h4>TherApp Chat</h4>
+      <p>Envía y recibe mensaje con otras personas de nuestra plataforma</p>
+    </div>
+  </ng-template>
+</div>
+
+<div *ngIf="videocallPopup" class="videocall-popup">
+  <p>Videollamada entrante</p>
+  <button (click)="aceptarVideollamada()">Aceptar</button>
+  <button (click)="rechazarVideollamada()">Rechazar</button>
+</div>
+
+<!-- Modal de videollamada -->
+<div *ngIf="videoLlamadaActiva" class="videocall-modal-backdrop">
+  <div class="videocall-modal">
+    <div class="videocall-header">
+      <span>Videollamada en curso</span>
+      <button class="close-btn" (click)="finalizarVideollamada()">&times;</button>
+    </div>
+    <div class="videocall-videos">
+      <video #remoteVideo autoplay [srcObject]="remoteStream"></video>
+      <video #localVideo autoplay muted [srcObject]="localStream"></video>
+    </div>
+    <div class="videocall-footer">
+      <button class="btn btn-secondary" (click)="toggleCamera()">
+        <i class="bi" [ngClass]="{ 'bi-camera-video-off': !camaraActiva, 'bi-camera-video': camaraActiva }"></i>
+        {{ camaraActiva ? 'Apagar cámara' : 'Encender cámara' }}
+      </button>
+      <button class="btn btn-secondary" (click)="toggleMic()">
+        <i class="bi" [ngClass]="{ 'bi-mic-mute': !microfonoActivo, 'bi-mic': microfonoActivo }"></i>
+        {{ microfonoActivo ? 'Apagar micro' : 'Encender micro' }}
+      </button>
+      <button class="btn btn-danger" (click)="finalizarVideollamada()">
+        <i class="bi bi-telephone-x"></i> Colgar
+      </button>
+    </div>
+  </div>
+</div>

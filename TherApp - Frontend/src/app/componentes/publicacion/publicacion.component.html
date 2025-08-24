@@ -1,0 +1,195 @@
+<div class="container mt-4">
+  <div class="card mb-4 position-relative">
+    <!-- Header de la publicación -->
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <img [src]="publicacion.fotoPerfil || 'assets/default.png'" alt="Foto de perfil" class="rounded-circle me-2" width="40" height="40">
+        <strong>{{ publicacion.username }}</strong>
+      </div>
+      <small class="text-muted">{{ getTiempoTranscurrido(publicacion.fechaPublicacion) }}</small>
+    </div>
+
+    <!-- Cuerpo de la publicación -->
+    <div class="card-body">
+      <p>{{ publicacion.texto }}</p>
+
+      <!-- Si no hay contenido multimedia -->
+      <div *ngIf="!publicacion.contenidos || publicacion.contenidos.length === 0">
+        <!-- Solo se muestra el texto -->
+      </div>
+
+      <!-- Si hay un único contenido multimedia -->
+      <div *ngIf="publicacion.contenidos?.length === 1">
+        <div class="multimedia-wrapper">
+          <ng-container *ngIf="publicacion.contenidos[0].tipo === 'imagen'">
+            <img [src]="publicacion.contenidos[0].url" class="d-block w-100" alt="Contenido multimedia">
+          </ng-container>
+          <ng-container *ngIf="publicacion.contenidos[0].tipo === 'video'">
+            <video controls class="d-block w-100">
+              <source [src]="publicacion.contenidos[0].url.startsWith('http') ? publicacion.contenidos[0].url : 'http://localhost:5000/uploads/' + publicacion.contenidos[0].url" type="video/mp4">
+              Tu navegador no soporta el video.
+            </video>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Si hay más de un contenido multimedia -->
+      <div *ngIf="tieneVariosContenidos" id="carousel-{{ publicacion.id }}" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+          <button *ngFor="let media of publicacion.contenidos; let i = index" type="button" [attr.data-bs-target]="'#carousel-' + publicacion.id" [attr.data-bs-slide-to]="i" [class.active]="i === 0"></button>
+        </div>
+        <div class="carousel-inner">
+          <div *ngFor="let media of publicacion.contenidos; let i = index" class="carousel-item" [class.active]="i === 0">
+            <div class="multimedia-wrapper">
+              <ng-container *ngIf="media.tipo === 'imagen'">
+                <img [src]="media.url" class="d-block w-100" alt="Contenido multimedia">
+              </ng-container>
+              <ng-container *ngIf="media.tipo === 'video'">
+                <video controls class="d-block w-100">
+                  <source [src]="media.url.startsWith('http') ? media.url : 'http://localhost:5000/multimedia/files/' + media.url" type="video/mp4">
+                  Tu navegador no soporta el video.
+                </video>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+        <button class="carousel-control-prev" type="button" [attr.data-bs-target]="'#carousel-' + publicacion.id" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" [attr.data-bs-target]="'#carousel-' + publicacion.id" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Siguiente</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer de la publicación -->
+    <div class="card-footer d-flex align-items-center">
+      <i class="bi bi-hand-thumbs-up" [class.text-primary]="publicacion.liked" (click)="toggleLike()"></i>
+      <span class="ms-2">{{ publicacion.likes }}</span>
+      <i class="bi bi-chat-left-text ms-4" (click)="toggleComentarios()"></i>      <span class="ms-2">{{ publicacion.numeroComentarios }}</span>
+    </div>
+
+    <div *ngIf="publicacion.mostrarComentarios" class="comentarios-section">
+      <!-- Campo para añadir un comentario -->
+      <div class="input-group mb-3 align-items-center">
+        <!-- Foto de perfil del usuario logueado -->
+        <img [src]="fotoPerfilUsuario.startsWith('http') ? fotoPerfilUsuario : apiUrl + '/multimedia/files/' + fotoPerfilUsuario " alt="Foto de perfil" class="rounded-circle me-2" width="40" height="40">
+        
+        <!-- Campo de entrada para el comentario -->
+        <input [(ngModel)]="publicacion.nuevoComentario" class="form-control" placeholder="Escribe un comentario...">
+        
+        <!-- Botón para agregar el comentario -->
+        <button class="btn btn-primary" (click)="comentar()" [disabled]="!publicacion.nuevoComentario?.trim()">Comentar</button>
+      </div>
+
+      <!-- Filtros -->
+      <div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-outline-secondary me-2" (click)="filtrarComentarios('fecha')">Más reciente</button>
+        <button class="btn btn-outline-secondary" (click)="filtrarComentarios('relevancia')">Más relevante</button>
+      </div>
+
+      <!-- Lista de comentarios -->
+      <div *ngFor="let comentario of publicacion.comentarios" class="comentario mb-3">
+        <div class="d-flex align-items-start">
+          <img [src]="comentario.fotoPerfil ? apiUrl + '/multimedia/files/' + comentario.fotoPerfil : 'assets/default.png'" 
+               alt="Foto de perfil" 
+               class="rounded-circle me-2" 
+               width="40" 
+               height="40">
+          <div>
+            <strong>{{ comentario.username }}</strong>
+            <p class="mb-1">{{ comentario.contenido }}</p>
+            <small class="text-muted">{{ getTiempoTranscurrido(comentario.fecha) }}</small>
+          </div>
+          <div class="ms-auto">
+            <!-- Mostrar los tres puntos solo si el usuario puede eliminar el comentario -->
+            <i *ngIf="puedeEliminarComentario(comentario)" class="bi bi-three-dots" (click)="toggleOpcionesComentario(comentario.id)"></i>
+            <div *ngIf="comentario.mostrarOpciones" class="opciones-comentario">
+              <button (click)="abrirModalEliminar(comentario)">Eliminar</button>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center mt-2">
+          <i class="bi bi-hand-thumbs-up" [class.text-primary]="comentario.liked" (click)="toggleLikeComentario(comentario)"></i>
+          <span class="ms-2">{{ comentario.likes }}</span>
+          <button *ngIf="comentario.totalRespuestas > 0" class="btn btn-link" (click)="comentario.mostrarRespuestas = !comentario.mostrarRespuestas">
+            {{ comentario.mostrarRespuestas ? 'Ocultar respuestas' : 'Ver ' + comentario.totalRespuestas + ' respuestas más' }}
+          </button>
+          <button class="btn btn-link" (click)="mostrarInputRespuesta(comentario)">
+            Responder
+          </button>
+        </div>
+
+        <!-- Input para responder -->
+        <div *ngIf="comentario.mostrarInputRespuesta" class="input-group mt-2">
+          <img [src]="fotoPerfilUsuario.startsWith('http') ? fotoPerfilUsuario : apiUrl + '/multimedia/files/' + fotoPerfilUsuario" 
+               alt="Foto de perfil" 
+               class="rounded-circle me-2" 
+               width="40" 
+               height="40">
+          <input [(ngModel)]="comentario.nuevoComentario" class="form-control" placeholder="Escribe una respuesta...">
+          <button class="btn btn-primary" (click)="responder(comentario)" [disabled]="!comentario.nuevoComentario?.trim()">Responder</button>
+        </div>
+
+        <!-- Respuestas -->
+        <div *ngIf="comentario.mostrarRespuestas" class="respuestas">
+          <div *ngFor="let respuesta of comentario.respuestas" class="respuesta">
+            <div class="d-flex align-items-start">
+              <img [src]="respuesta.fotoPerfil ? apiUrl + '/multimedia/files/' + respuesta.fotoPerfil : 'assets/default.png'" 
+                   alt="Foto de perfil" 
+                   class="rounded-circle me-2" 
+                   width="30" 
+                   height="30">
+              <div>
+                <strong>{{ respuesta.username }}</strong>
+                <p class="mb-1">{{ respuesta.contenido }}</p>
+                <small class="text-muted">{{ getTiempoTranscurrido(respuesta.fecha) }}</small>
+              </div>
+              <div class="ms-auto">
+                <!-- Mostrar los tres puntos solo si el usuario puede eliminar la respuesta -->
+                <i *ngIf="puedeEliminarComentario(respuesta)" class="bi bi-three-dots" (click)="toggleOpcionesComentario(respuesta.id)"></i>
+                <div *ngIf="respuesta.mostrarOpciones" class="opciones-comentario">
+                  <button (click)="abrirModalEliminar(respuesta)">Eliminar</button>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center mt-2">
+              <i class="bi bi-hand-thumbs-up" [class.text-primary]="respuesta.liked" (click)="toggleLikeRespuesta(respuesta)"></i>
+              <span class="ms-2">{{ respuesta.likes }}</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-center mt-2">
+            <button *ngIf="comentario.totalRespuestas > comentario.respuestas.length && comentario.totalRespuestas > 0" 
+                    class="btn btn-link" 
+                    (click)="cargarRespuestas(comentario, comentario.respuestas.length, 5)">
+              Ver {{ comentario.totalRespuestas - comentario.respuestas.length }} respuestas más
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmación -->
+<div class="modal fade" id="confirmarEliminarModal" tabindex="-1" aria-labelledby="confirmarEliminarLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmarEliminarLabel">Confirmar eliminación</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este comentario? Esta acción no se puede deshacer.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" (click)="eliminarComentarioConfirmado()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
